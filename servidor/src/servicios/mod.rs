@@ -1,4 +1,5 @@
-//! Servicios internos del servidor (seguridad y bus SSE).
+//! Servicios internos del servidor (almacenamiento de capturas, seguridad y bus SSE).
 
+pub mod almacenamiento;
 pub mod eventos_sse;
 pub mod seguridad;
