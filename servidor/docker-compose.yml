@@ -1,0 +1,21 @@
+services:
+  nexo-servidor:
+    build:
+      context: ..
+      dockerfile: servidor/Dockerfile
+    container_name: nexo-servidor
+    restart: unless-stopped
+    env_file:
+      - ./.env
+    ports:
+      - "${NEXO_PUERTO_EXTERNO:-4810}:4810"
+    volumes:
+      - nexo_datos:/datos
+    mem_limit: 128m
+    # Nota para proxy inverso (Nginx / Caddy / Traefik) delante del contenedor:
+    # Desactivar el buffering (ej. `proxy_buffering off;` en Nginx) en `/api/eventos`
+    # para que las notificaciones en tiempo real (SSE) lleguen al instante.
+
+volumes:
+  nexo_datos:
+    driver: local

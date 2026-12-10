@@ -1,0 +1,12 @@
+target/
+interfaz/
+aplicaciones/
+.git/
+.githooks/
+datos/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.local
+README.md
