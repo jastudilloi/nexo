@@ -1,0 +1,39 @@
+[package]
+name = "nexo-servidor"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "nexo_servidor"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nexo-servidor"
+path = "src/main.rs"
+
+[dependencies]
+nexo-compartido = { path = "../compartido" }
+axum = { version = "0.8", features = ["multipart"] }
+tokio.workspace = true
+tokio-stream = { version = "0.1", features = ["sync"] }
+futures-util = "0.3"
+tower-http = { version = "0.6", features = ["cors", "trace", "limit"] }
+sqlx.workspace = true
+argon2 = { version = "0.5", features = ["std"] }
+jsonwebtoken = "9"
+dotenvy = "0.15"
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+tempfile = "3"
