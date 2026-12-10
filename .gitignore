@@ -1,0 +1,24 @@
+# Compilación y artefactos Rust
+/target/
+**/*.rs.bk
+
+# Frontend (interfaz Vite / React)
+interfaz/node_modules/
+interfaz/dist-dev/
+interfaz/dist-oficina/
+interfaz/.vite/
+
+# Bases de datos locales, entorno y almacenamiento de prueba
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.local
+datos/
+
+# Tauri generados
+aplicaciones/*/gen/schemas/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

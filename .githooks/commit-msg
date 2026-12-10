@@ -1,0 +1,18 @@
+#!/bin/sh
+archivo_mensaje="$1"
+primera_linea=$(head -n 1 "$archivo_mensaje" | tr -d '\r')
+
+# Permitir commits de merge o revert generados por Git
+case "$primera_linea" in
+  "Merge "*|"Revert "*) exit 0 ;;
+esac
+
+patron='^(feat|fix|refactor|style|docs|chore|perf|test|build|ci)(\([a-z0-9-]+\))?!?: .{3,}$'
+if ! printf '%s\n' "$primera_linea" | grep -Eq "$patron"; then
+  echo "ERROR: El mensaje de commit no cumple Conventional Commits en español."
+  echo "Formato esperado: tipo(alcance): descripción breve en español"
+  echo "Tipos válidos: feat, fix, refactor, style, docs, chore, perf, test, build, ci"
+  echo "Ejemplo: feat(compartido): definir modelos de tickets y validaciones"
+  echo "Recibido: $primera_linea"
+  exit 1
+fi
