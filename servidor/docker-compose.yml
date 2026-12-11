@@ -1,5 +1,6 @@
 services:
   nexo-servidor:
+    image: ghcr.io/jastudilloi/nexo-servidor:latest
     build:
       context: ..
       dockerfile: servidor/Dockerfile
@@ -15,6 +16,15 @@ services:
     # Nota para proxy inverso (Nginx / Caddy / Traefik) delante del contenedor:
     # Desactivar el buffering (ej. `proxy_buffering off;` en Nginx) en `/api/eventos`
     # para que las notificaciones en tiempo real (SSE) lleguen al instante.
+
+  watchtower:
+    image: containrrr/watchtower:latest
+    container_name: nexo-watchtower
+    restart: unless-stopped
+    profiles: ["auto-actualizar"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: --interval 300 --cleanup nexo-servidor
 
 volumes:
   nexo_datos:
