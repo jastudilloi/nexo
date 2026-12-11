@@ -1,0 +1,245 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+
+  --nexo-tint-rgb: 10, 6, 8;
+  --nexo-bg-opacity: 0.52;
+  --nexo-accent-rgb: 220, 38, 38;
+  --nexo-accent-soft-rgb: 244, 63, 94;
+  --nexo-accent-light: #fca5a5;
+
+  --nexo-superficie-1: rgba(16, 12, 14, 0.46);
+  --nexo-superficie-2: rgba(24, 17, 20, 0.56);
+  --nexo-superficie-3: rgba(10, 8, 11, 0.42);
+  --nexo-superficie-modal: rgba(15, 11, 14, 0.84);
+  --nexo-borde: rgba(255, 255, 255, 0.12);
+  --nexo-borde-sutil: rgba(255, 255, 255, 0.08);
+  --nexo-borde-hover: rgba(var(--nexo-accent-rgb), 0.5);
+  --nexo-brillo-especular: inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+}
+
+html,
+body,
+#root {
+  background: transparent !important;
+  height: 100%;
+  margin: 0;
+  color: #f4f4f5;
+  font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+}
+
+::selection {
+  background: rgba(var(--nexo-accent-rgb), 0.36);
+  color: #ffffff;
+}
+
+select option {
+  background-color: #140f12;
+  color: #f4f4f5;
+}
+
+/* Fondo maestro translúcido sobre Acrylic nativo */
+.vidrio-marco {
+  background:
+    radial-gradient(circle at 12% 8%, rgba(var(--nexo-accent-rgb), 0.14), transparent 36%),
+    radial-gradient(circle at 88% 92%, rgba(var(--nexo-accent-soft-rgb), 0.1), transparent 38%),
+    rgba(var(--nexo-tint-rgb), var(--nexo-bg-opacity));
+}
+
+.vidrio-barra {
+  background: rgba(var(--nexo-tint-rgb), 0.54);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 -1px 0 0 rgba(255, 255, 255, 0.04), 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.vidrio-tarjeta {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0) 100%),
+    var(--nexo-superficie-2);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--nexo-borde);
+  box-shadow: var(--nexo-brillo-especular), 0 12px 32px rgba(0, 0, 0, 0.42);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.vidrio-tarjeta-interactiva:hover {
+  border-color: var(--nexo-borde-hover);
+  box-shadow:
+    var(--nexo-brillo-especular),
+    0 16px 36px rgba(0, 0, 0, 0.52),
+    0 0 22px rgba(var(--nexo-accent-rgb), 0.16);
+}
+
+.vidrio-interno {
+  background: var(--nexo-superficie-3);
+  border: 1px solid var(--nexo-borde-sutil);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.vidrio-interno-interactivo:hover {
+  background: rgba(24, 17, 20, 0.62);
+  border-color: var(--nexo-borde-hover);
+}
+
+.vidrio-pildora {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--nexo-borde);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.09);
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.vidrio-pildora:hover:not(:disabled) {
+  background: rgba(var(--nexo-accent-rgb), 0.15);
+  border-color: var(--nexo-borde-hover);
+}
+
+.vidrio-modal {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.01) 100%),
+    var(--nexo-superficie-modal);
+  backdrop-filter: blur(28px) saturate(155%);
+  -webkit-backdrop-filter: blur(28px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+    0 28px 70px rgba(0, 0, 0, 0.78),
+    0 0 38px rgba(var(--nexo-accent-rgb), 0.14);
+}
+
+.vidrio-entrada {
+  background: rgba(10, 8, 11, 0.56);
+  border: 1px solid var(--nexo-borde);
+  color: #f4f4f5;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.vidrio-entrada::placeholder {
+  color: #8c8c96;
+}
+
+.vidrio-entrada:focus {
+  outline: none;
+  background: rgba(12, 9, 13, 0.76);
+  border-color: rgba(var(--nexo-accent-rgb), 0.62);
+  box-shadow: 0 0 0 3px rgba(var(--nexo-accent-rgb), 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+.nexo-btn-primario {
+  background: linear-gradient(135deg, rgb(var(--nexo-accent-rgb)) 0%, rgb(var(--nexo-accent-soft-rgb)) 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.25), 0 8px 22px rgba(var(--nexo-accent-rgb), 0.34);
+  transition: filter 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+}
+
+.nexo-btn-primario:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.32), 0 10px 26px rgba(var(--nexo-accent-rgb), 0.46);
+}
+
+.nexo-btn-primario:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nexo-pildora-activa {
+  background: linear-gradient(180deg, rgba(var(--nexo-accent-rgb), 0.3) 0%, rgba(var(--nexo-accent-soft-rgb), 0.14) 100%);
+  border: 1px solid rgba(var(--nexo-accent-rgb), 0.56);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 4px 16px rgba(var(--nexo-accent-rgb), 0.22);
+}
+
+.nexo-acento-texto {
+  color: var(--nexo-accent-light);
+}
+
+.nexo-insignia-acento {
+  background: rgba(var(--nexo-accent-rgb), 0.18);
+  border: 1px solid rgba(var(--nexo-accent-rgb), 0.34);
+  color: var(--nexo-accent-light);
+}
+
+.nexo-rango {
+  accent-color: rgb(var(--nexo-accent-rgb));
+}
+
+/* Scrollbars finos translúcidos */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--nexo-accent-rgb), 0.52);
+}
+
+/* Resaltado de sintaxis highlight.js sobre vidrio oscuro */
+.hljs {
+  color: #e4e4e7;
+  background: transparent;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-built_in {
+  color: #f472b6;
+}
+.hljs-string,
+.hljs-attr,
+.hljs-attribute {
+  color: #86efac;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable {
+  color: #fbbf24;
+}
+.hljs-title,
+.hljs-section,
+.hljs-function .hljs-title {
+  color: #7dd3fc;
+}
+.hljs-type,
+.hljs-class .hljs-title {
+  color: #c4b5fd;
+}
+.hljs-comment,
+.hljs-quote {
+  color: #71717a;
+  font-style: italic;
+}
+
+@keyframes nexoEntradaSuave {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animar-entrada {
+  animation: nexoEntradaSuave 180ms ease-out;
+}

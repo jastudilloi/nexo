@@ -1,0 +1,32 @@
+{
+  "name": "nexo-interfaz",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:dev": "vite --mode dev",
+    "dev:oficina": "vite --mode oficina",
+    "build:dev": "vite build --mode dev",
+    "build:oficina": "vite build --mode oficina",
+    "typecheck": "tsc --noEmit",
+    "build:todo": "tsc --noEmit && vite build --mode dev && vite build --mode oficina"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.9.0",
+    "@tauri-apps/plugin-dialog": "^2.6.0",
+    "@tauri-apps/plugin-opener": "^2.5.0",
+    "highlight.js": "^11.11.1",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}
