@@ -183,3 +183,11 @@ Artefactos generados en `target\release\`:
 - **Datos locales de `Nexo`:** `%APPDATA%\Nexo\` (`nexo.db`, `ajustes.json`, ícono personalizado).
 - **Datos locales de `Nexo Oficina`:** `%APPDATA%\NexoOficina\` (`config.json`).
 - **Convención de commits:** activa el hook local tras clonar con `git config core.hooksPath .githooks`.
+
+---
+
+## Créditos y Agradecimientos
+
+**Nexo** toma como base conceptual, funcional y estética a **[CIMA](https://github.com/Jota216/CIMA)** (*Centro de Mando Personal de Proyectos*), creado originalmente por **[Jota216](https://github.com/Jota216)** y distribuido bajo la **Licencia MIT** (`Copyright (c) 2026 Jota216`).
+
+A partir de las ideas y flujos de trabajo de **CIMA**, este proyecto fue reescrito de forma nativa en **Rust + Tauri v2** para minimizar el consumo de recursos en Windows y ampliado con un servidor ligero en Docker (`nexo-servidor`) y una aplicación independiente para equipos de oficina (`Nexo Oficina`) con gestión de tickets, capturas y vinculación a GitHub Issues.
