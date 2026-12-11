@@ -4,6 +4,7 @@ members = [
     "compartido",
     "servidor",
     "aplicaciones/nexo-dev",
+    "aplicaciones/nexo-oficina",
 ]
 
 [workspace.package]
