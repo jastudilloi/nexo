@@ -4,14 +4,13 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'v*'
     paths-ignore:
       - 'README.md'
       - 'docs/**'
       - '.githooks/**'
       - '**/*.md'
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       notas:
@@ -205,9 +204,11 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $archivos = @(Get-ChildItem 'publicacion' -File | ForEach-Object { $_.FullName })
-          $existe = $false
+          $prevEap = $ErrorActionPreference
+          $ErrorActionPreference = 'Continue'
           gh release view $env:NEXO_TAG 2>$null | Out-Null
-          if ($LASTEXITCODE -eq 0) { $existe = $true }
+          $existe = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = $prevEap
 
           if ($existe) {
             gh release upload $env:NEXO_TAG @archivos --clobber
