@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "com.nexo.dev",
   "build": {
-    "beforeDevCommand": "npm --prefix ../../interfaz run dev:dev",
+    "beforeDevCommand": "npm --prefix ../interfaz run dev:dev",
     "devUrl": "http://localhost:4720",
-    "beforeBuildCommand": "npm --prefix ../../interfaz run build:dev",
+    "beforeBuildCommand": "npm --prefix ../interfaz run build:dev",
     "frontendDist": "../../interfaz/dist-dev"
   },
   "app": {

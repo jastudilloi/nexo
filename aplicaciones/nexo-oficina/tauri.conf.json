@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "com.nexo.oficina",
   "build": {
-    "beforeDevCommand": "npm --prefix ../../interfaz run dev:oficina",
+    "beforeDevCommand": "npm --prefix ../interfaz run dev:oficina",
     "devUrl": "http://localhost:4721",
-    "beforeBuildCommand": "npm --prefix ../../interfaz run build:oficina",
+    "beforeBuildCommand": "npm --prefix ../interfaz run build:oficina",
     "frontendDist": "../../interfaz/dist-oficina"
   },
   "app": {
