@@ -29,6 +29,7 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": ["nsis"],
     "icon": [
       "icons/32x32.png",
@@ -41,6 +42,17 @@
         "installMode": "currentUser",
         "languages": ["Spanish"],
         "displayLanguageSelector": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQzNUZENEU1RDIwRTlDRkEKUldUNm5BN1M1ZFJmMDFaSFdyUzRzbjIxdTE3K3VHdmRlSU84K2xlTHpGeXA0QlJ2NllrQmlNK0UK",
+      "endpoints": [
+        "https://github.com/jastudilloi/nexo/releases/latest/download/actualizacion-oficina.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

@@ -1,12 +1,16 @@
 import type { UsuarioPublico } from '@compartido/tipos/dominio';
 import type { VistaOficina } from '@oficina/estado/useNexoOficina';
-import { AppWindow, LogOut, PlusCircle, Ticket } from 'lucide-react';
+import { AppWindow, Download, LogOut, PlusCircle, RefreshCw, Ticket } from 'lucide-react';
 
 interface PropsBarraOficina {
   vista: VistaOficina;
   alCambiarVista: (vista: VistaOficina) => void;
   usuario: UsuarioPublico | null;
   ticketsAbiertos: number;
+  versionApp: string;
+  hayActualizacion: boolean;
+  buscandoActualizacion: boolean;
+  alBuscarActualizacion: () => void;
   alNuevoTicket: () => void;
   alCerrarSesion: () => void;
 }
@@ -16,6 +20,10 @@ export function BarraOficina({
   alCambiarVista,
   usuario,
   ticketsAbiertos,
+  versionApp,
+  hayActualizacion,
+  buscandoActualizacion,
+  alBuscarActualizacion,
   alNuevoTicket,
   alCerrarSesion,
 }: PropsBarraOficina) {
@@ -85,6 +93,24 @@ export function BarraOficina({
             )}
           </div>
         )}
+
+        <button
+          type="button"
+          disabled={buscandoActualizacion}
+          onClick={alBuscarActualizacion}
+          className="vidrio-pildora relative inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] text-zinc-300 disabled:opacity-60"
+          title={`Buscar actualizaciones (v${versionApp})`}
+        >
+          {buscandoActualizacion ? (
+            <RefreshCw className="h-3.5 w-3.5 animate-spin text-sky-300" />
+          ) : (
+            <Download className={`h-3.5 w-3.5 ${hayActualizacion ? 'text-sky-300' : ''}`} />
+          )}
+          <span className="hidden lg:inline">v{versionApp}</span>
+          {hayActualizacion && !buscandoActualizacion && (
+            <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+          )}
+        </button>
 
         <button
           type="button"

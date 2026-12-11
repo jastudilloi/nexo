@@ -1,5 +1,7 @@
 import { extraerMensajeError } from '@compartido/api/puente_tauri';
+import { BannerActualizacion } from '@compartido/componentes/BannerActualizacion';
 import { NotificacionToast } from '@compartido/componentes/NotificacionToast';
+import { useActualizador } from '@compartido/estado/useActualizador';
 import type {
   CrearEventoCalendarioDto,
   CrearProyectoDto,
@@ -28,6 +30,7 @@ import { useEffect, useRef, useState } from 'react';
 
 export function AplicacionDev() {
   const nexo = useNexoDev();
+  const actualizador = useActualizador(nexo.notificar);
   const inputNotaRef = useRef<HTMLInputElement>(null);
 
   const [pestanaEspacio, setPestanaEspacio] = useState<PestanaCentroEspacio>('notas');
@@ -218,12 +221,25 @@ export function AplicacionDev() {
         iconoDataUrl={nexo.iconoDataUrl}
         conexionVps={nexo.conexionVps}
         ticketsAbiertos={nexo.ticketsAbiertos}
+        versionApp={actualizador.versionActual}
+        hayActualizacion={Boolean(actualizador.info?.disponible)}
+        buscandoActualizacion={actualizador.buscando}
+        alBuscarActualizacion={() => void actualizador.buscarActualizacion(true)}
         alAbrirPaleta={() => setPaletaAbierta(true)}
         alAbrirAtajos={() => setAtajosAbiertos(true)}
         alAbrirAjustes={(tab = 'apariencia') => {
           setPestanaAjustes(tab);
           setAjustesAbiertos(true);
         }}
+      />
+
+      <BannerActualizacion
+        info={actualizador.info}
+        instalando={actualizador.instalando}
+        progreso={actualizador.progreso}
+        oculto={actualizador.oculto}
+        alInstalar={actualizador.instalarActualizacion}
+        alOcultar={actualizador.ocultarBanner}
       />
 
       {nexo.cargandoInicial ? (

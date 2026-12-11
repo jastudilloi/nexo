@@ -22,3 +22,7 @@ aplicaciones/*/gen/schemas/
 # Sistema operativo
 .DS_Store
 Thumbs.db
+
+# Llaves privadas y firmas locales de auto-actualización
+*.key
+*.sig

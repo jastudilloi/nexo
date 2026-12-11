@@ -446,3 +446,18 @@ export type EventoTiempoReal =
   | { tipo: 'ticket_actualizado'; ticket_id: number; codigo: string; estado: EstadoTicket }
   | { tipo: 'comentario_creado'; ticket_id: number; comentario_id: number; autor_nombre: string }
   | { tipo: 'apps_actualizadas' };
+
+export interface InfoActualizacion {
+  disponible: boolean;
+  version_actual: string;
+  version_nueva: string | null;
+  notas: string | null;
+  fecha_publicacion: string | null;
+}
+
+export interface ProgresoActualizacion {
+  fase: string;
+  descargados: number;
+  total: number | null;
+  porcentaje: number | null;
+}

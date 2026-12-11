@@ -30,6 +30,7 @@ pub fn ejecutar() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let ruta_datos = obtener_directorio_datos_usuario();
             let estado = tauri::async_runtime::block_on(inicializar_estado_en_ruta(&ruta_datos))
@@ -89,6 +90,9 @@ pub fn ejecutar() {
             comandos::vps_tickets::listar_usuarios_oficina,
             comandos::vps_tickets::crear_usuario_oficina,
             comandos::vps_tickets::actualizar_usuario_oficina,
+            comandos::actualizacion::obtener_version_app,
+            comandos::actualizacion::buscar_actualizacion,
+            comandos::actualizacion::instalar_actualizacion,
         ])
         .run(tauri::generate_context!())
         .expect("Error fatal al ejecutar Nexo");

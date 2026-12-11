@@ -1,5 +1,6 @@
 //! Modelos de dominio, DTOs, validaciones y errores compartidos de Nexo.
 
+pub mod actualizacion;
 pub mod ajustes;
 pub mod autenticacion;
 pub mod calendario;

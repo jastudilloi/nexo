@@ -30,6 +30,7 @@ pub fn ejecutar() {
         }))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let ruta_datos = obtener_directorio_datos_oficina();
             let estado = inicializar_estado_oficina(&ruta_datos)
@@ -58,6 +59,9 @@ pub fn ejecutar() {
             comandos::tickets::crear_ticket_oficina,
             comandos::tickets::comentar_ticket_oficina,
             comandos::tickets::obtener_captura_oficina_data_url,
+            comandos::actualizacion::obtener_version_app,
+            comandos::actualizacion::buscar_actualizacion,
+            comandos::actualizacion::instalar_actualizacion,
         ])
         .run(tauri::generate_context!())
         .expect("Error fatal al ejecutar Nexo Oficina");

@@ -1,10 +1,12 @@
 import type { EstadoConexionVps } from '@compartido/tipos/dominio';
 import type { VistaPrincipal } from '@dev/estado/useNexoDev';
 import {
+  Download,
   FolderKanban,
   Home,
   Inbox,
   Keyboard,
+  RefreshCw,
   Search,
   Settings,
   Wifi,
@@ -17,6 +19,10 @@ interface PropsBarraSuperior {
   iconoDataUrl: string | null;
   conexionVps: EstadoConexionVps;
   ticketsAbiertos: number;
+  versionApp: string;
+  hayActualizacion: boolean;
+  buscandoActualizacion: boolean;
+  alBuscarActualizacion: () => void;
   alAbrirPaleta: () => void;
   alAbrirAtajos: () => void;
   alAbrirAjustes: (tabInicial?: 'apariencia' | 'desarrollo' | 'vps') => void;
@@ -28,6 +34,10 @@ export function BarraSuperior({
   iconoDataUrl,
   conexionVps,
   ticketsAbiertos,
+  versionApp,
+  hayActualizacion,
+  buscandoActualizacion,
+  alBuscarActualizacion,
   alAbrirPaleta,
   alAbrirAtajos,
   alAbrirAjustes,
@@ -130,6 +140,24 @@ export function BarraSuperior({
           <Search className="h-3.5 w-3.5 text-zinc-400" />
           <span className="hidden md:inline">Buscar</span>
           <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-zinc-300">Ctrl+K</kbd>
+        </button>
+
+        <button
+          type="button"
+          disabled={buscandoActualizacion}
+          onClick={alBuscarActualizacion}
+          className="vidrio-pildora relative inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] text-zinc-300 disabled:opacity-60"
+          title={`Buscar actualizaciones (v${versionApp})`}
+        >
+          {buscandoActualizacion ? (
+            <RefreshCw className="h-3.5 w-3.5 animate-spin text-sky-300" />
+          ) : (
+            <Download className={`h-3.5 w-3.5 ${hayActualizacion ? 'text-sky-300' : ''}`} />
+          )}
+          <span className="hidden lg:inline">v{versionApp}</span>
+          {hayActualizacion && !buscandoActualizacion && (
+            <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+          )}
         </button>
 
         <button

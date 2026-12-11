@@ -70,7 +70,7 @@ export function PantallaConexion({
   }
 
   return (
-    <div className="vidrio-marco flex h-screen items-center justify-center overflow-y-auto p-6">
+    <div className="flex min-h-full items-center justify-center p-6">
       <div className="vidrio-modal animar-entrada w-full max-w-md space-y-5 rounded-2xl p-6">
         <div className="flex items-center gap-3">
           <div className="nexo-btn-primario flex h-11 w-11 items-center justify-center rounded-2xl text-base font-bold">
