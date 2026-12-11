@@ -1,0 +1,45 @@
+[package]
+name = "nexo-dev"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "nexo_dev_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "nexo-dev"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+nexo-compartido = { path = "../../compartido" }
+tauri = { version = "2", features = ["image-png", "image-ico"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+window-vibrancy = "0.6"
+sqlx.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+base64.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+futures-util = "0.3"
+regex = "1"
+walkdir = "2"
+dirs = "6"
+
+[dev-dependencies]
+tempfile = "3"

@@ -10,10 +10,15 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY Cargo.toml Cargo.lock ./
+
+# Aislar miembros y dependencias exclusivas de escritorio para compilar solo el servidor VPS
+RUN sed -i '/"aplicaciones\//d' Cargo.toml \
+    && sed -i '/^reqwest /d; /^base64 /d' Cargo.toml
+
 COPY compartido ./compartido
 COPY servidor ./servidor
 
-RUN cargo build --release -p nexo-servidor --locked
+RUN cargo build --release -p nexo-servidor
 
 FROM debian:bookworm-slim AS ejecucion
 

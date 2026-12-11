@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "compartido",
     "servidor",
+    "aplicaciones/nexo-dev",
 ]
 
 [workspace.package]
@@ -21,6 +22,8 @@ uuid = { version = "1", features = ["v4", "serde"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "fs", "sync"] }
 tracing = "0.1"
 sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite", "migrate"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "multipart", "stream"] }
+base64 = "0.22"
 
 [profile.release]
 opt-level = "s"
