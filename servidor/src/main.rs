@@ -45,9 +45,12 @@ async fn main() {
         .unwrap_or_else(|_| SocketAddr::from(([0, 0, 0, 0], 4810)));
     tracing::info!("nexo-servidor escuchando en http://{direccion_local}");
 
-    if let Err(err) = axum::serve(listener, app)
-        .with_graceful_shutdown(senal_apagado())
-        .await
+    if let Err(err) = axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(senal_apagado())
+    .await
     {
         tracing::error!("Error en el servidor HTTP: {err}");
         std::process::exit(1);

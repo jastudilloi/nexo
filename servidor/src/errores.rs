@@ -40,6 +40,7 @@ impl IntoResponse for ErrorApi {
             ErrorDominio::Prohibido(_) => StatusCode::FORBIDDEN,
             ErrorDominio::NoEncontrado(_) => StatusCode::NOT_FOUND,
             ErrorDominio::Conflicto(_) => StatusCode::CONFLICT,
+            ErrorDominio::DemasiadasSolicitudes(_) => StatusCode::TOO_MANY_REQUESTS,
             ErrorDominio::Externo(_) => StatusCode::BAD_GATEWAY,
             ErrorDominio::Interno(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };

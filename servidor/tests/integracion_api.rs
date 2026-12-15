@@ -6,7 +6,8 @@ use axum::http::{Method, Request, StatusCode};
 use axum::Router;
 use http_body_util::BodyExt;
 use nexo_compartido::autenticacion::{
-    CrearUsuarioOficinaDto, RespuestaSesion, RolUsuario, SolicitudAccesoOficina, SolicitudLogin,
+    ActualizarUsuarioOficinaDto, CrearUsuarioOficinaDto, RespuestaSesion, RolUsuario,
+    SolicitudAccesoOficina, SolicitudLogin, UsuarioPublico,
 };
 use nexo_compartido::proyecto::{AppProduccion, SincronizarAppProduccionDto};
 use nexo_compartido::ticket::{
@@ -605,4 +606,298 @@ async fn ciclo_completo_ticket_capturas_comentarios_y_github() {
     assert_eq!(detalle_final.ticket.estado, EstadoTicket::EnProgreso);
     assert_eq!(detalle_final.ticket.github_issue_numero, Some(42));
     assert_eq!(detalle_final.comentarios.len(), 1);
+}
+
+#[tokio::test]
+async fn seguridad_revocacion_rate_limit_sse_cabeceras_y_suplantacion() {
+    let ent = preparar_entorno(false).await;
+
+    // 1. Cabeceras de seguridad HTTP en respuestas
+    let salud = ent
+        .app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::GET)
+                .uri("/api/salud")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(salud.status(), StatusCode::OK);
+    assert_eq!(
+        salud.headers().get("x-content-type-options").unwrap(),
+        "nosniff"
+    );
+    assert_eq!(salud.headers().get("x-frame-options").unwrap(), "DENY");
+    assert_eq!(
+        salud.headers().get("referrer-policy").unwrap(),
+        "no-referrer"
+    );
+
+    let token_admin = login_admin(&ent.app).await;
+
+    // Publicar app de prueba para permitir creación de tickets
+    let _ = ent
+        .app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri("/api/admin/apps/app-seg")
+                .header(AUTHORIZATION, format!("Bearer {token_admin}"))
+                .header(CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::to_vec(&SincronizarAppProduccionDto {
+                        nombre: "App Segura".into(),
+                        descripcion: "Prueba".into(),
+                        version: "v1.0.0".into(),
+                        url_produccion: "".into(),
+                        repositorio_github: "".into(),
+                        activa: true,
+                    })
+                    .unwrap(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    // 2. Política de contraseñas >= 8 caracteres
+    let clave_corta = ent
+        .app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/admin/usuarios")
+                .header(AUTHORIZATION, format!("Bearer {token_admin}"))
+                .header(CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::to_vec(&CrearUsuarioOficinaDto {
+                        usuario: "clave.corta".into(),
+                        nombre_mostrar: "Usuario Corto".into(),
+                        area: "QA".into(),
+                        contrasena: "1234567".into(),
+                    })
+                    .unwrap(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(clave_corta.status(), StatusCode::BAD_REQUEST);
+
+    // 3. Crear usuario válido e iniciar sesión
+    let crear_resp = ent
+        .app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/admin/usuarios")
+                .header(AUTHORIZATION, format!("Bearer {token_admin}"))
+                .header(CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::to_vec(&CrearUsuarioOficinaDto {
+                        usuario: "carlos.finanzas".into(),
+                        nombre_mostrar: "Carlos Ruiz".into(),
+                        area: "Finanzas".into(),
+                        contrasena: "ClaveSegura123".into(),
+                    })
+                    .unwrap(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(crear_resp.status(), StatusCode::CREATED);
+    let usuario_carlos: UsuarioPublico = leer_json(crear_resp).await;
+
+    let login_resp = ent
+        .app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/auth/login")
+                .header(CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::to_vec(&SolicitudLogin {
+                        usuario: "carlos.finanzas".into(),
+                        contrasena: "ClaveSegura123".into(),
+                    })
+                    .unwrap(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(login_resp.status(), StatusCode::OK);
+    let sesion_carlos: RespuestaSesion = leer_json(login_resp).await;
+
+    // 4. Anti-suplantación: reportado_por forzado al nombre real de la cuenta de oficina
+    let boundary = "NexoSecBoundary";
+    let cuerpo_suplantacion = construir_multipart_ticket(
+        boundary,
+        &[
+            ("app_clave_sync", "app-seg"),
+            ("titulo", "Intento de suplantación"),
+            ("descripcion", "Verificando identidad del autor del ticket."),
+            ("reportado_por", "Administrador Falso"),
+            ("area_oficina", "Gerencia Falsa"),
+        ],
+        None,
+    );
+    let resp_ticket = ent
+        .app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/tickets")
+                .header(AUTHORIZATION, format!("Bearer {}", sesion_carlos.token))
+                .header(
+                    CONTENT_TYPE,
+                    format!("multipart/form-data; boundary={boundary}"),
+                )
+                .body(Body::from(cuerpo_suplantacion))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp_ticket.status(), StatusCode::CREATED);
+    let ticket_creado: DetalleTicket = leer_json(resp_ticket).await;
+    assert_eq!(ticket_creado.ticket.reportado_por, "Carlos Ruiz");
+    assert_eq!(ticket_creado.ticket.area_oficina, "Finanzas");
+
+    // 5. SSE rechaza ?token= en query string sin cabecera Authorization
+    let sse_query = ent
+        .app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::GET)
+                .uri(format!("/api/eventos?token={token_admin}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(sse_query.status(), StatusCode::UNAUTHORIZED);
+
+    // 6. Revocación inmediata al desactivar la cuenta
+    let desactivar = ent
+        .app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PATCH)
+                .uri(format!("/api/admin/usuarios/{}", usuario_carlos.id))
+                .header(AUTHORIZATION, format!("Bearer {token_admin}"))
+                .header(CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::to_vec(&ActualizarUsuarioOficinaDto {
+                        activo: Some(false),
+                        ..Default::default()
+                    })
+                    .unwrap(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(desactivar.status(), StatusCode::OK);
+
+    for uri in ["/api/oficina/apps", "/api/tickets", "/api/eventos"] {
+        let revocado = ent
+            .app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::GET)
+                    .uri(uri)
+                    .header(AUTHORIZATION, format!("Bearer {}", sesion_carlos.token))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            revocado.status(),
+            StatusCode::FORBIDDEN,
+            "La ruta {uri} debió rechazar al usuario desactivado"
+        );
+    }
+
+    // 7. Rate limiting tras 10 intentos fallidos desde la misma IP
+    for _ in 0..10 {
+        let fallo = ent
+            .app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/auth/login")
+                    .header("x-forwarded-for", "10.20.30.40")
+                    .header(CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        serde_json::to_vec(&SolicitudLogin {
+                            usuario: "admin".into(),
+                            contrasena: "ClaveIncorrecta999".into(),
+                        })
+                        .unwrap(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(fallo.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    let bloqueado = ent
+        .app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/auth/login")
+                .header("x-forwarded-for", "10.20.30.40")
+                .header(CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::to_vec(&SolicitudLogin {
+                        usuario: "admin".into(),
+                        contrasena: "AdminClave2026!".into(),
+                    })
+                    .unwrap(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(bloqueado.status(), StatusCode::TOO_MANY_REQUESTS);
+
+    // Otra IP no queda afectada
+    let otra_ip = ent
+        .app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/auth/login")
+                .header("x-forwarded-for", "10.20.30.41")
+                .header(CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::to_vec(&SolicitudLogin {
+                        usuario: "admin".into(),
+                        contrasena: "AdminClave2026!".into(),
+                    })
+                    .unwrap(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(otra_ip.status(), StatusCode::OK);
 }

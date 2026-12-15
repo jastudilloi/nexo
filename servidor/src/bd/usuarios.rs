@@ -126,6 +126,19 @@ pub async fn buscar_por_id(bd: &SqlitePool, id: i64) -> ResultadoDominio<Option<
     fila.map(|f| f.a_publico()).transpose()
 }
 
+/// Verifica si una cuenta registrada sigue existiendo y activa en SQLite.
+pub async fn usuario_esta_activo(bd: &SqlitePool, id: i64) -> ResultadoDominio<bool> {
+    let activo = sqlx::query_scalar::<_, i64>("SELECT activo FROM usuarios WHERE id = ?")
+        .bind(id)
+        .fetch_optional(bd)
+        .await
+        .map_err(|e| {
+            ErrorDominio::Interno(format!("Error al verificar estado del usuario: {e}"))
+        })?;
+
+    Ok(matches!(activo, Some(v) if v != 0))
+}
+
 /// Lista todas las cuentas de oficina registradas en el servidor.
 pub async fn listar_usuarios_oficina(bd: &SqlitePool) -> ResultadoDominio<Vec<UsuarioPublico>> {
     let filas = sqlx::query_as::<_, FilaUsuario>(

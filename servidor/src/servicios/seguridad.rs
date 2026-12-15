@@ -23,9 +23,9 @@ pub struct ClaimsJwt {
 
 /// Genera un hash seguro Argon2id para almacenar la contraseña en SQLite.
 pub fn hashear_contrasena(contrasena: &str) -> ResultadoDominio<String> {
-    if contrasena.trim().chars().count() < 4 {
+    if contrasena.trim().chars().count() < 8 {
         return Err(ErrorDominio::Validacion(
-            "La contraseña debe tener al menos 4 caracteres.".into(),
+            "La contraseña debe tener al menos 8 caracteres.".into(),
         ));
     }
 
@@ -80,6 +80,18 @@ pub fn emitir_token(
     Ok((token, expira.to_rfc3339()))
 }
 
+/// Compara dos slices de bytes en tiempo constante para evitar ataques de temporización.
+pub fn comparar_en_tiempo_constante(a: &[u8], b: &[u8]) -> bool {
+    let mut diff = a.len() ^ b.len();
+    let max_len = a.len().max(b.len());
+    for i in 0..max_len {
+        let ba = if i < a.len() { a[i] } else { 0 };
+        let bb = if i < b.len() { b[i] } else { 0 };
+        diff |= std::hint::black_box((ba ^ bb) as usize);
+    }
+    diff == 0
+}
+
 /// Valida firma y vigencia de un JWT devolviendo sus claims.
 pub fn validar_token(secreto: &str, token: &str) -> ResultadoDominio<ClaimsJwt> {
     let mut validacion = Validation::default();
@@ -92,4 +104,30 @@ pub fn validar_token(secreto: &str, token: &str) -> ResultadoDominio<ClaimsJwt> 
     )
     .map(|data| data.claims)
     .map_err(|_| ErrorDominio::NoAutorizado("Token de sesión inválido o expirado.".into()))
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn comparacion_en_tiempo_constante_valida_casos() {
+        assert!(comparar_en_tiempo_constante(
+            b"ClaveSecreta",
+            b"ClaveSecreta"
+        ));
+        assert!(comparar_en_tiempo_constante(b"", b""));
+        assert!(!comparar_en_tiempo_constante(
+            b"ClaveSecreta",
+            b"ClaveSecretb"
+        ));
+        assert!(!comparar_en_tiempo_constante(b"Corta", b"CortaMasLarga"));
+        assert!(!comparar_en_tiempo_constante(b"", b"a"));
+    }
+
+    #[test]
+    fn rechaza_contrasena_menor_a_ocho_caracteres() {
+        assert!(hashear_contrasena("1234567").is_err());
+        assert!(hashear_contrasena("ClaveSegura1").is_ok());
+    }
 }

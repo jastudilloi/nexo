@@ -3,8 +3,10 @@
 use crate::bd::usuarios;
 use crate::errores::ErrorApi;
 use crate::estado::EstadoServidor;
-use crate::middleware::autenticacion::{SoloAdministrador, UsuarioAutenticado};
-use crate::servicios::seguridad::{emitir_token, verificar_contrasena};
+use crate::middleware::autenticacion::{IpCliente, SoloAdministrador, UsuarioAutenticado};
+use crate::servicios::seguridad::{
+    comparar_en_tiempo_constante, emitir_token, verificar_contrasena,
+};
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::routing::{get, patch, post};
@@ -34,8 +36,11 @@ pub fn enrutador() -> Router<EstadoServidor> {
 
 async fn iniciar_sesion(
     State(estado): State<EstadoServidor>,
+    IpCliente(ip): IpCliente,
     Json(cuerpo): Json<SolicitudLogin>,
 ) -> Result<Json<RespuestaSesion>, ErrorApi> {
+    estado.limitador_auth.verificar_disponible(&ip)?;
+
     let usuario_limpio = cuerpo.usuario.trim();
     if usuario_limpio.is_empty() || cuerpo.contrasena.is_empty() {
         return Err(ErrorApi(ErrorDominio::Validacion(
@@ -43,21 +48,30 @@ async fn iniciar_sesion(
         )));
     }
 
-    let (usuario, hash) = usuarios::buscar_por_usuario(&estado.bd, usuario_limpio)
-        .await?
-        .ok_or_else(|| ErrorApi(ErrorDominio::NoAutorizado("Credenciales inválidas.".into())))?;
+    let Some((usuario, hash)) = usuarios::buscar_por_usuario(&estado.bd, usuario_limpio).await?
+    else {
+        estado.limitador_auth.registrar_fallo(&ip);
+        return Err(ErrorApi(ErrorDominio::NoAutorizado(
+            "Credenciales inválidas.".into(),
+        )));
+    };
+
+    // Verificar contraseña antes de revelar si la cuenta está desactivada (anti-enumeración).
+    if !verificar_contrasena(&cuerpo.contrasena, &hash) {
+        estado.limitador_auth.registrar_fallo(&ip);
+        return Err(ErrorApi(ErrorDominio::NoAutorizado(
+            "Credenciales inválidas.".into(),
+        )));
+    }
 
     if !usuario.activo {
+        estado.limitador_auth.registrar_fallo(&ip);
         return Err(ErrorApi(ErrorDominio::Prohibido(
             "Esta cuenta se encuentra desactivada.".into(),
         )));
     }
 
-    if !verificar_contrasena(&cuerpo.contrasena, &hash) {
-        return Err(ErrorApi(ErrorDominio::NoAutorizado(
-            "Credenciales inválidas.".into(),
-        )));
-    }
+    estado.limitador_auth.limpiar(&ip);
 
     let (token, expira_en) = emitir_token(
         &estado.config.jwt_secreto,
@@ -74,15 +88,22 @@ async fn iniciar_sesion(
 
 async fn acceso_rapido_oficina(
     State(estado): State<EstadoServidor>,
+    IpCliente(ip): IpCliente,
     Json(cuerpo): Json<SolicitudAccesoOficina>,
 ) -> Result<Json<RespuestaSesion>, ErrorApi> {
+    estado.limitador_auth.verificar_disponible(&ip)?;
+
     let clave_esperada = estado.config.clave_oficina.as_deref().ok_or_else(|| {
         ErrorApi(ErrorDominio::Prohibido(
             "El acceso rápido por clave de oficina está deshabilitado.".into(),
         ))
     })?;
 
-    if cuerpo.clave_oficina.trim() != clave_esperada {
+    if !comparar_en_tiempo_constante(
+        cuerpo.clave_oficina.trim().as_bytes(),
+        clave_esperada.as_bytes(),
+    ) {
+        estado.limitador_auth.registrar_fallo(&ip);
         return Err(ErrorApi(ErrorDominio::NoAutorizado(
             "Clave de oficina incorrecta.".into(),
         )));
@@ -94,6 +115,8 @@ async fn acceso_rapido_oficina(
             "Ingresa tu nombre para identificarte en los tickets.".into(),
         )));
     }
+
+    estado.limitador_auth.limpiar(&ip);
 
     let usuario = UsuarioPublico {
         id: 0,

@@ -17,6 +17,8 @@ pub enum ErrorDominio {
     Prohibido(String),
     #[error("Conflicto de estado: {0}")]
     Conflicto(String),
+    #[error("Demasiadas solicitudes: {0}")]
+    DemasiadasSolicitudes(String),
     #[error("Error en servicio externo: {0}")]
     Externo(String),
     #[error("Error interno: {0}")]

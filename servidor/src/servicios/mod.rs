@@ -2,4 +2,5 @@
 
 pub mod almacenamiento;
 pub mod eventos_sse;
+pub mod limitador;
 pub mod seguridad;

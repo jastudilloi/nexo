@@ -3,6 +3,7 @@
 use crate::bd::usuarios;
 use crate::configuracion::ConfiguracionServidor;
 use crate::servicios::eventos_sse::BusEventos;
+use crate::servicios::limitador::LimitadorTasa;
 use nexo_compartido::errores::{ErrorDominio, ResultadoDominio};
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use sqlx::SqlitePool;
@@ -15,6 +16,7 @@ pub struct EstadoServidor {
     pub bd: SqlitePool,
     pub config: Arc<ConfiguracionServidor>,
     pub eventos: BusEventos,
+    pub limitador_auth: LimitadorTasa,
 }
 
 /// Inicializa directorios de almacenamiento, SQLite WAL, migraciones y administrador inicial.
@@ -67,5 +69,6 @@ pub async fn inicializar_estado(config: ConfiguracionServidor) -> ResultadoDomin
         bd,
         config: Arc::new(config),
         eventos: BusEventos::nuevo(),
+        limitador_auth: LimitadorTasa::nuevo(10, Duration::from_secs(60)),
     })
 }

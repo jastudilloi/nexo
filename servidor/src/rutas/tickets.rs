@@ -12,6 +12,7 @@ use axum::http::{HeaderValue, StatusCode};
 use axum::response::Response;
 use axum::routing::{get, patch, post};
 use axum::{Json, Router};
+use nexo_compartido::autenticacion::RolUsuario;
 use nexo_compartido::errores::ErrorDominio;
 use nexo_compartido::ticket::{
     ActualizarTicketAdminDto, ComentarioTicket, CrearComentarioTicketDto, CrearTicketDto,
@@ -170,11 +171,19 @@ async fn crear_ticket(
         reportado_por,
         area_oficina,
     });
-    if dto.reportado_por.trim().is_empty() {
+
+    if claims.rol == RolUsuario::Oficina {
         dto.reportado_por = claims.nombre_mostrar;
-    }
-    if dto.area_oficina.trim().is_empty() {
-        dto.area_oficina = claims.area;
+        if !claims.area.trim().is_empty() {
+            dto.area_oficina = claims.area;
+        }
+    } else {
+        if dto.reportado_por.trim().is_empty() {
+            dto.reportado_por = claims.nombre_mostrar;
+        }
+        if dto.area_oficina.trim().is_empty() {
+            dto.area_oficina = claims.area;
+        }
     }
 
     let creado = tickets::crear_ticket_con_adjuntos(
