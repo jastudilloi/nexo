@@ -18,7 +18,7 @@ services:
     # para que las notificaciones en tiempo real (SSE) lleguen al instante.
 
   watchtower:
-    image: containrrr/watchtower:latest
+    image: nickfedor/watchtower:latest
     container_name: nexo-watchtower
     restart: unless-stopped
     profiles: ["auto-actualizar"]
