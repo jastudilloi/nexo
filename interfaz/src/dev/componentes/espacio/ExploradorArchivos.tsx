@@ -225,12 +225,16 @@ export function ExploradorArchivos({
   }, [archivoExternoSeleccionado]);
 
   const htmlResaltado = useMemo(() => {
-    if (!vistaPrevia || vistaPrevia.binario || vistaPrevia.demasiado_grande) return '';
-    const lang = detectarLenguaje(vistaPrevia.ruta);
-    if (lang && hljs.getLanguage(lang)) {
-      return hljs.highlight(vistaPrevia.contenido, { language: lang }).value;
+    if (!vistaPrevia || vistaPrevia.binario || vistaPrevia.demasiado_grande) return null;
+    try {
+      const lang = detectarLenguaje(vistaPrevia.ruta);
+      if (lang && hljs.getLanguage(lang)) {
+        return hljs.highlight(vistaPrevia.contenido, { language: lang }).value;
+      }
+      return hljs.highlightAuto(vistaPrevia.contenido).value;
+    } catch {
+      return null;
     }
-    return hljs.highlightAuto(vistaPrevia.contenido).value;
   }, [vistaPrevia]);
 
   return (
@@ -329,10 +333,14 @@ export function ExploradorArchivos({
                 </p>
               ) : (
                 <pre className="flex-1 overflow-auto p-3 font-mono text-[11px] leading-relaxed">
-                  <code
-                    className="hljs"
-                    dangerouslySetInnerHTML={{ __html: htmlResaltado }}
-                  />
+                  {htmlResaltado !== null ? (
+                    <code
+                      className="hljs"
+                      dangerouslySetInnerHTML={{ __html: htmlResaltado }}
+                    />
+                  ) : (
+                    <code className="hljs text-zinc-200">{vistaPrevia.contenido}</code>
+                  )}
                 </pre>
               )}
             </>

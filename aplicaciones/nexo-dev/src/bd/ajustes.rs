@@ -1,5 +1,6 @@
 //! Persistencia de ajustes visuales (`ajustes.json`), configuración técnica y credenciales locales.
 
+use crate::servicios::credenciales;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
 use chrono::Utc;
@@ -128,25 +129,41 @@ async fn escribir_ajuste_bd(bd: &SqlitePool, clave: &str, valor: &str) -> Result
     Ok(())
 }
 
-/// Obtiene el token local de GitHub (primero desde BD local, si no desde `GITHUB_TOKEN`).
+/// Obtiene el token local de GitHub desde el almacén seguro (migrando legado en SQLite si existe).
 pub async fn obtener_token_github(bd: &SqlitePool) -> ResultadoDominio<Option<String>> {
-    if let Some(guardado) = leer_ajuste_bd(bd, CLAVE_GITHUB_TOKEN).await? {
-        let limpio = guardado.trim().to_string();
+    if let Some(seguro) = credenciales::leer_token_github()? {
+        return Ok(Some(seguro));
+    }
+
+    if let Some(legado) = leer_ajuste_bd(bd, CLAVE_GITHUB_TOKEN).await? {
+        let limpio = legado.trim().to_string();
+        let _ = sqlx::query("DELETE FROM ajustes WHERE clave = ?")
+            .bind(CLAVE_GITHUB_TOKEN)
+            .execute(bd)
+            .await;
+
         if !limpio.is_empty() {
+            if credenciales::guardar_token_github(&limpio).is_ok() {
+                return Ok(Some(limpio));
+            }
             return Ok(Some(limpio));
         }
     }
+
     Ok(std::env::var("GITHUB_TOKEN")
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty()))
 }
 
-/// Guarda o limpia el token personal de GitHub exclusivamente en el equipo local.
+/// Guarda o elimina el token personal de GitHub en el almacén seguro del sistema.
 pub async fn guardar_token_github(bd: &SqlitePool, token: &str) -> ResultadoDominio<bool> {
-    let limpio = token.trim();
-    escribir_ajuste_bd(bd, CLAVE_GITHUB_TOKEN, limpio).await?;
-    Ok(!limpio.is_empty())
+    let guardado = credenciales::guardar_token_github(token)?;
+    let _ = sqlx::query("DELETE FROM ajustes WHERE clave = ?")
+        .bind(CLAVE_GITHUB_TOKEN)
+        .execute(bd)
+        .await;
+    Ok(guardado)
 }
 
 /// Obtiene la URL pública opcional de la VPS para incrustar capturas en GitHub Issues.
@@ -299,7 +316,7 @@ pub async fn actualizar_ajustes(
 pub async fn guardar_icono_personalizado(
     bd: &SqlitePool,
     ruta_datos: &Path,
-    nombre_archivo: &str,
+    _nombre_archivo: &str,
     data_url: &str,
 ) -> ResultadoDominio<(EstadoAjustes, Vec<u8>)> {
     let (cabecera, b64) = data_url
@@ -312,17 +329,6 @@ pub async fn guardar_icono_personalizado(
         ));
     }
 
-    let ext = Path::new(nombre_archivo.trim())
-        .extension()
-        .and_then(|e| e.to_str())
-        .map(|e| e.to_ascii_lowercase())
-        .unwrap_or_else(|| "png".into());
-    if !matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp" | "ico") {
-        return Err(ErrorDominio::Validacion(
-            "Formato no soportado. Usa .png, .jpg, .webp o .ico.".into(),
-        ));
-    }
-
     let bytes = BASE64
         .decode(b64.trim())
         .map_err(|_| ErrorDominio::Validacion("No se pudo decodificar la imagen base64.".into()))?;
@@ -331,6 +337,12 @@ pub async fn guardar_icono_personalizado(
             "La imagen debe pesar entre 1 byte y 8 MB.".into(),
         ));
     }
+
+    let ext = detectar_extension_icono_por_magic_bytes(&bytes).ok_or_else(|| {
+        ErrorDominio::Validacion(
+            "El archivo no es una imagen válida (.png, .jpg, .webp o .ico).".into(),
+        )
+    })?;
 
     limpiar_iconos_existentes(ruta_datos);
     let destino = ruta_datos.join(format!("icono-personalizado.{ext}"));
@@ -397,6 +409,24 @@ fn limpiar_iconos_existentes(ruta_datos: &Path) {
             }
         }
     }
+}
+
+fn detectar_extension_icono_por_magic_bytes(bytes: &[u8]) -> Option<&'static str> {
+    const FIRMA_PNG: &[u8; 8] = &[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    if bytes.len() >= FIRMA_PNG.len() && &bytes[..8] == FIRMA_PNG {
+        return Some("png");
+    }
+    if bytes.len() >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF {
+        return Some("jpg");
+    }
+    if bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        return Some("webp");
+    }
+    if bytes.len() >= 4 && bytes[..4] == [0x00, 0x00, 0x01, 0x00] {
+        return Some("ico");
+    }
+    None
 }
 
 fn marca_temporal_segundos() -> u64 {

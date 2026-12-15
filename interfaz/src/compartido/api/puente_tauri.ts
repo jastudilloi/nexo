@@ -25,14 +25,26 @@ export async function escucharEventoTauri<T>(
   return listen<T>(nombreEvento, (ev) => manejador(ev.payload));
 }
 
-/** Abre una URL externa en el navegador predeterminado del sistema operativo. */
+/** Abre una URL externa HTTP/HTTPS segura en el navegador predeterminado del sistema operativo. */
 export async function abrirEnlaceExterno(url: string): Promise<void> {
   const limpia = url.trim();
   if (!limpia) return;
+
+  let analizada: URL;
   try {
-    await openUrl(limpia);
+    analizada = new URL(limpia);
   } catch {
-    window.open(limpia, '_blank', 'noopener,noreferrer');
+    return;
+  }
+
+  if (analizada.protocol !== 'http:' && analizada.protocol !== 'https:') {
+    return;
+  }
+
+  try {
+    await openUrl(analizada.toString());
+  } catch {
+    window.open(analizada.toString(), '_blank', 'noopener,noreferrer');
   }
 }
 

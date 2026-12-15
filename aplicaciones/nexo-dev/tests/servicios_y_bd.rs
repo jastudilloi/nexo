@@ -9,7 +9,7 @@ use nexo_compartido::ticket::{
     AdjuntoTicket, ComentarioTicket, DetalleTicket, EstadoTicket, FiltrosTickets, PrioridadTicket,
     Ticket, TipoTicket,
 };
-use nexo_dev_lib::bd::{cache_tickets, calendario, notas, proyectos, releases, tablero};
+use nexo_dev_lib::bd::{ajustes, cache_tickets, calendario, notas, proyectos, releases, tablero};
 use nexo_dev_lib::estado::inicializar_estado_en_ruta;
 use nexo_dev_lib::servicios::{archivos_locales, git_local, grafo};
 use std::fs;
@@ -294,4 +294,58 @@ fn git_local_estado_commit_y_log() {
     let commits = git_local::obtener_commits_locales(dir.path(), 5);
     assert_eq!(commits.len(), 1);
     assert_eq!(commits[0].mensaje, "chore(inicio): primer commit de prueba");
+}
+
+#[tokio::test]
+async fn migracion_token_github_desde_sqlite_e_icono_magic_bytes() {
+    let dir = TempDir::new().expect("crear dir temporal");
+    let estado = inicializar_estado_en_ruta(dir.path())
+        .await
+        .expect("inicializar estado local");
+
+    let servicio_prueba = format!("NexoDesktopTest-{}", std::process::id());
+    std::env::set_var("NEXO_KEYRING_SERVICIO", &servicio_prueba);
+
+    // 1. Insertar token legado en SQLite en texto plano y verificar migración + borrado
+    sqlx::query(
+        "INSERT INTO ajustes (clave, valor, actualizado_en) VALUES ('github_token_local', 'ghp_token_legado_prueba', '2026-12-15T12:00:00Z')",
+    )
+    .execute(&estado.bd)
+    .await
+    .unwrap();
+
+    let token_migrado = ajustes::obtener_token_github(&estado.bd).await.unwrap();
+    assert_eq!(token_migrado.as_deref(), Some("ghp_token_legado_prueba"));
+
+    let filas_texto_plano: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM ajustes WHERE clave = 'github_token_local'")
+            .fetch_one(&estado.bd)
+            .await
+            .unwrap();
+    assert_eq!(filas_texto_plano, 0);
+
+    #[cfg(target_os = "windows")]
+    {
+        let token_desde_keyring = ajustes::obtener_token_github(&estado.bd).await.unwrap();
+        assert_eq!(
+            token_desde_keyring.as_deref(),
+            Some("ghp_token_legado_prueba")
+        );
+    }
+
+    // Limpiar credencial de prueba en Windows Credential Manager
+    let guardado = ajustes::guardar_token_github(&estado.bd, "").await.unwrap();
+    assert!(!guardado);
+    std::env::remove_var("NEXO_KEYRING_SERVICIO");
+
+    // 2. Rechazar ícono personalizado con magic bytes inválidos
+    let err_icono = ajustes::guardar_icono_personalizado(
+        &estado.bd,
+        dir.path(),
+        "falso.png",
+        "data:image/png;base64,dGV4dG8tbm8tdmFsaWRv",
+    )
+    .await
+    .unwrap_err();
+    assert!(matches!(err_icono, ErrorDominio::Validacion(_)));
 }

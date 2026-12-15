@@ -622,10 +622,11 @@ export function ModalAjustes({
                   <div className="flex gap-1.5">
                     <input
                       required
+                      minLength={8}
                       type="password"
                       value={nuevaContrasena}
                       onChange={(ev) => setNuevaContrasena(ev.target.value)}
-                      placeholder="Clave"
+                      placeholder="Clave (mín. 8)"
                       className="vidrio-entrada w-full rounded-xl px-2.5 py-1.5 text-xs"
                     />
                     <button
